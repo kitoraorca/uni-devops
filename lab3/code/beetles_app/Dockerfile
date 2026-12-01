@@ -1,5 +1,8 @@
 FROM python:3.13-slim
 
+ARG APP_VERSION=unknown
+ENV APP_VERSION=${APP_VERSION}
+
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
 
@@ -26,3 +29,4 @@ USER appuser
 EXPOSE 8000
 
 CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]
+
