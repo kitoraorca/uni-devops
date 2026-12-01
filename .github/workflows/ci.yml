@@ -434,3 +434,28 @@ jobs:
           tags: |
             ${{ steps.image.outputs.name }}:latest
             ${{ steps.image.outputs.name }}:${{ github.sha }}
+
+  deploy-staging:
+    name: Deploy to staging
+    needs: publish-image
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, Linux, X64, staging]
+    timeout-minutes: 10
+    permissions: {}
+
+    steps:
+      - name: Deploy application
+        env:
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+
+          cd /opt/beetles-staging
+
+          docker compose -f compose.staging.yml pull app
+
+          docker compose -f compose.staging.yml up -d --no-build --wait
+
+          sed -i "s/^IMAGE_TAG=.*/IMAGE_TAG=${IMAGE_TAG}/" .env
+
+          docker compose -f compose.staging.yml ps
