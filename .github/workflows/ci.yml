@@ -444,7 +444,7 @@ jobs:
     runs-on: [self-hosted, Linux, X64, staging]
     timeout-minutes: 10
     permissions: {}
-
+    
     steps:
       - name: Deploy application
         env:
@@ -455,9 +455,43 @@ jobs:
           cd /opt/beetles-staging
 
           docker compose -f compose.staging.yml pull app
-
           docker compose -f compose.staging.yml up -d --no-build --wait
 
-          sed -i "s/^IMAGE_TAG=.*/IMAGE_TAG=${IMAGE_TAG}/" .env
+      - name: Check containers
+        env:
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+
+          cd /opt/beetles-staging
 
           docker compose -f compose.staging.yml ps
+
+          docker compose -f compose.staging.yml ps --status running --services | grep -x app
+          docker compose -f compose.staging.yml ps --status running --services | grep -x db
+
+      - name: Check health
+        run: |
+          set -euo pipefail
+
+          curl -fsS --retry 10 --retry-connrefused --retry-delay 2 --max-time 5 \
+            http://localhost:8000/health | jq -e '.status == "ok"'
+
+      - name: Check version
+        env:
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+
+          curl -fsS http://localhost:8000/version | \
+            jq -e --arg expected "$IMAGE_TAG" '.version == $expected'
+
+      - name: Save deployed version
+        env:
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+
+          cd /opt/beetles-staging
+
+          sed -i "s/^IMAGE_TAG=.*/IMAGE_TAG=${IMAGE_TAG}/" .env
