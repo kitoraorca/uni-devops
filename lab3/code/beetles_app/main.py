@@ -22,6 +22,9 @@ app = FastAPI(title="Фирма по ловле жуков")
 def health_check():
     return {"status": "ok"}
 
+@app.get("/version")
+def version():
+    return {"version": os.getenv("APP_VERSION", "unknown")}
 
 # =========================================================
 # НАСТРОЙКИ СЕССИИ
