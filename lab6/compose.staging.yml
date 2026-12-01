@@ -1,0 +1,48 @@
+name: beetles-staging
+
+services:
+  db:
+    image: postgres:17.11
+    restart: unless-stopped
+    mem_limit: 1g
+    cpus: 2.0
+    environment:
+      POSTGRES_DB: ${DB_NAME:?DB_NAME is required}
+      POSTGRES_USER: ${DB_USER:?DB_USER is required}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - backend
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+
+  app:
+    image: ghcr.io/kitoraorca/uni-devops/beetles-app:${IMAGE_TAG:?IMAGE_TAG is required}
+    restart: unless-stopped
+    mem_limit: 512m
+    cpus: 1.0
+    env_file:
+      - .env
+    environment:
+      DB_HOST: db
+      APP_ENV: production
+    ports:
+      - "8000:8000"
+    networks:
+      - backend
+    depends_on:
+      db:
+        condition: service_healthy
+    stop_grace_period: 30s
+
+networks:
+  backend:
+    driver: bridge
+
+volumes:
+  postgres_data:
