@@ -486,6 +486,43 @@ jobs:
           curl -fsS http://localhost:8000/version | \
             jq -e --arg expected "$IMAGE_TAG" '.version == $expected'
 
+      - name: Check user scenario
+        run: |
+          set -euo pipefail
+
+          BASE_URL=http://localhost:8000
+          USERNAME="smoke_$(date +%s)_${RANDOM}"
+          PASSWORD="SmokeTest123"
+
+          COOKIE=$(mktemp)
+          trap 'rm -f "$COOKIE"' EXIT
+
+          DATA=$(jq -n \
+            --arg username "$USERNAME" \
+            --arg password "$PASSWORD" \
+            '{username: $username, password: $password}')
+
+          echo "Checking registration"
+          curl -fsS -X POST "$BASE_URL/api/register" \
+            -H "Content-Type: application/json" \
+            -d "$DATA" | jq -e '.user_id != null'
+
+          echo "Checking login"
+          curl -fsS -X POST "$BASE_URL/api/login" \
+            -H "Content-Type: application/json" \
+            -c "$COOKIE" \
+            -d "$DATA" | jq -e --arg user "$USERNAME" '.username == $user'
+
+          echo "Checking session"
+          curl -fsS -b "$COOKIE" "$BASE_URL/api/me" | \
+            jq -e --arg user "$USERNAME" '.username == $user'
+
+          echo "Checking database access"
+          curl -fsS -b "$COOKIE" "$BASE_URL/api/teams" | \
+            jq -e 'type == "array"'
+
+          echo "User scenario passed"
+          
       - name: Save deployed version
         env:
           IMAGE_TAG: ${{ github.sha }}
