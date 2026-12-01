@@ -5,6 +5,13 @@ on:
   push:
   pull_request:
 
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: "Docker image tag (commit SHA)"
+        required: true
+        type: string
+        
 permissions:
   contents: read
 
@@ -14,6 +21,7 @@ env:
 jobs:
   style-check:
     name: 1. Проверка стиля
+    if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -46,6 +54,7 @@ jobs:
 
   security-check:
     name: 2. Проверка безопасности
+    if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-latest
 
     defaults:
@@ -90,6 +99,7 @@ jobs:
 
   secrets-check:
     name: 2a. Поиск секретов Gitleaks
+    if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -112,6 +122,7 @@ jobs:
 
   dependencies-check:
     name: 2b. Проверка зависимостей
+    if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -137,6 +148,7 @@ jobs:
 
   migrations-check:
     name: 3. Проверка миграций
+    if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -197,6 +209,7 @@ jobs:
 
   backup-check:
     name: 4. Резервное копирование
+    if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -256,6 +269,7 @@ jobs:
 
   container-check:
     name: 5. Проверка контейнеров
+    if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -298,6 +312,7 @@ jobs:
 
   tests-check:
     name: 6. Python-тесты
+    if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -375,6 +390,7 @@ jobs:
 
   build-image:
     name: 7. Сборка Docker-образа
+    if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -440,15 +456,29 @@ jobs:
   deploy-staging:
     name: Deploy to staging
     needs: publish-image
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: >-
+      ${{ !cancelled() && github.ref == 'refs/heads/main' &&
+          ((github.event_name == 'push' && needs.publish-image.result == 'success') ||
+           github.event_name == 'workflow_dispatch') }}
     runs-on: [self-hosted, Linux, X64, staging]
     timeout-minutes: 10
     permissions: {}
+    concurrency:
+      group: staging-deploy
+      cancel-in-progress: false
+    env:
+      IMAGE_TAG: ${{ github.event_name == 'push' && github.sha || inputs.image_tag }}
     
     steps:
+      - name: Validate image tag
+        run: |
+          set -euo pipefail
+          if [[ ! "$IMAGE_TAG" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "Expected a full 40-character commit SHA"
+            exit 1
+          fi
+
       - name: Deploy application
-        env:
-          IMAGE_TAG: ${{ github.sha }}
         run: |
           set -euo pipefail
 
@@ -458,8 +488,6 @@ jobs:
           docker compose -f compose.staging.yml up -d --no-build --wait
 
       - name: Check containers
-        env:
-          IMAGE_TAG: ${{ github.sha }}
         run: |
           set -euo pipefail
 
@@ -478,8 +506,6 @@ jobs:
             http://localhost:8000/health | jq -e '.status == "ok"'
 
       - name: Check version
-        env:
-          IMAGE_TAG: ${{ github.sha }}
         run: |
           set -euo pipefail
 
@@ -524,8 +550,6 @@ jobs:
           echo "User scenario passed"
           
       - name: Save deployed version
-        env:
-          IMAGE_TAG: ${{ github.sha }}
         run: |
           set -euo pipefail
 
