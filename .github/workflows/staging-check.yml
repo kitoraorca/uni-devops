@@ -1,0 +1,33 @@
+name: Staging access check
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  check:
+    if: github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, Linux, X64, staging]
+    timeout-minutes: 5
+
+    steps:
+      - name: Check deployment user
+        run: |
+          whoami
+          hostname
+          id
+          test "$(whoami)" = "deploy"
+
+      - name: Check Docker access
+        run: |
+          docker version
+          docker compose version
+          docker ps
+
+      - name: Check staging directory
+        run: |
+          cd /opt/beetles-staging
+          pwd
+          touch .pipeline-test
+          rm .pipeline-test
