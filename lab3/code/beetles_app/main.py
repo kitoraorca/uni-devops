@@ -26,6 +26,13 @@ def health_check():
 def version():
     return {"version": os.getenv("APP_VERSION", "unknown")}
 
+@app.get("/info")
+def app_info():
+    return {
+        "name": "beetles-app",
+        "environment": os.getenv("APP_ENV", "development"),
+    }
+
 # =========================================================
 # НАСТРОЙКИ СЕССИИ
 # =========================================================
