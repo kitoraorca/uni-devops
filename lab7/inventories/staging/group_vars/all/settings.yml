@@ -1,0 +1,6 @@
+environment_name: staging
+app_dir: /opt/beetles-staging
+app_port: 8000
+app_env: staging
+db_name: beetles_staging_db
+db_user: postgres

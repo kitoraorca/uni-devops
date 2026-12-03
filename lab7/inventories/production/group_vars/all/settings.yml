@@ -1,0 +1,6 @@
+environment_name: production
+app_dir: /opt/beetles-production
+app_port: 80
+app_env: production
+db_name: beetles_production_db
+db_user: postgres

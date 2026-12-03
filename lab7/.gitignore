@@ -1,0 +1,11 @@
+.env
+.env.*
+*.pem
+*.key
+id_rsa
+id_ed25519
+ansible_lab7
+.vault_pass
+.vault_password
+vault_password.txt
+*.retry

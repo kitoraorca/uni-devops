@@ -1,0 +1,46 @@
+---
+- name: Create Docker Compose configuration
+  ansible.builtin.template:
+    src: compose.yml.j2
+    dest: "{{ app_dir }}/compose.yml"
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: Create application environment file
+  ansible.builtin.template:
+    src: env.j2
+    dest: "{{ app_dir }}/.env"
+    owner: root
+    group: root
+    mode: '0600'
+  no_log: true
+  diff: false
+
+- name: Copy database schema
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../lab3/code/beetles_app/beetles_schema.sql"
+    dest: "{{ app_dir }}/beetles_schema.sql"
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: Start application and database
+  community.docker.docker_compose_v2:
+    project_src: "{{ app_dir }}"
+    state: present
+    pull: missing
+    wait: true
+    wait_timeout: 120
+
+- name: Check application availability
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ app_port }}/health"
+    method: GET
+    status_code: 200
+    return_content: true
+  register: app_health
+  until: app_health.status == 200 and app_health.json.status == "ok"
+  retries: 10
+  delay: 5
+  changed_when: false

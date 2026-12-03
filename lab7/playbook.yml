@@ -1,0 +1,11 @@
+---
+- name: Configure Beetles infrastructure
+  hosts: beetles
+  become: true
+  gather_facts: true
+
+  roles:
+    - common
+    - docker
+    - security
+    - application

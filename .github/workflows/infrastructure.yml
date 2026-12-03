@@ -1,0 +1,38 @@
+name: Infrastructure CI
+
+on:
+  push:
+    paths:
+      - 'lab7/**'
+      - '.github/workflows/infrastructure.yml'
+  pull_request:
+    paths:
+      - 'lab7/**'
+      - '.github/workflows/infrastructure.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ansible-check:
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: lab7
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Ansible
+        run: pipx install ansible-core==2.20.1
+
+      - name: Install Ansible collections
+        run: |
+          ansible-galaxy collection install community.docker:5.0.4
+          ansible-galaxy collection install community.general:12.1.0
+
+      - name: Check playbook syntax
+        run: ansible-playbook -i 'localhost,' playbook.yml --syntax-check

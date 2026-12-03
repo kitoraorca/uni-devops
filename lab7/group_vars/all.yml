@@ -1,0 +1,16 @@
+deploy_user: deploy
+
+common_packages:
+  - curl
+  - jq
+  - ca-certificates
+  - ufw
+
+docker_packages:
+  - docker.io
+  - docker-compose-v2
+
+app_image: ghcr.io/kitoraorca/uni-devops/beetles-app
+app_image_tag: d6aa740c165befa6f2b6c888df427eb24bd777f2
+postgres_image: postgres:17.11
+ssh_port: 22
