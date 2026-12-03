@@ -1,0 +1,36 @@
+---
+- name: Configure SSH security
+  ansible.builtin.template:
+    src: sshd.conf.j2
+    dest: /etc/ssh/sshd_config.d/00-ansible-security.conf
+    owner: root
+    group: root
+    mode: '0644'
+    validate: '/usr/sbin/sshd -t -f %s'
+  notify: Reload SSH
+
+- name: Allow SSH connections
+  community.general.ufw:
+    rule: allow
+    port: "{{ ssh_port }}"
+    proto: tcp
+
+- name: Allow application connections
+  community.general.ufw:
+    rule: allow
+    port: "{{ app_port }}"
+    proto: tcp
+
+- name: Deny incoming connections by default
+  community.general.ufw:
+    direction: incoming
+    policy: deny
+
+- name: Allow outgoing connections by default
+  community.general.ufw:
+    direction: outgoing
+    policy: allow
+
+- name: Enable firewall
+  community.general.ufw:
+    state: enabled

@@ -1,9 +1,12 @@
-# Владелец всех файлов репозитория
-* @kitora-orca
+# Ansible infrastructure
+/lab7/roles/ @kitoraorca
+/lab7/inventories/ @kitoraorca
+/lab7/group_vars/ @kitoraorca
+/lab7/playbook.yml @kitoraorca
+/lab7/ansible.cfg @kitoraorca
 
-# Критические файлы приемки
-/lab3/code/beetles_app/tests/ @kitora-orca
-/lab3/code/beetles_app/Makefile @kitora-orca
-/lab3/code/beetles_app/ruff.toml @kitora-orca
-/.github/workflows/ @kitora-orca
-/.github/CODEOWNERS @kitora-orca
+# Infrastructure pipeline
+/.github/workflows/infrastructure.yml @kitoraorca
+
+# Protect ownership rules
+/.github/CODEOWNERS @kitoraorca
