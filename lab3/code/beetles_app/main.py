@@ -728,3 +728,30 @@ def catch_report(
     finally:
         cur.close()
         conn.close()
+
+
+@app.get("/api/statistics")
+def get_statistics(request: Request):
+
+    require_auth(request)
+
+    conn = get_connection()
+    cur = conn.cursor()
+
+    try:
+        cur.execute("""
+            SELECT
+                (SELECT COUNT(*) FROM users),
+                (SELECT COUNT(*) FROM teams)
+        """)
+
+        row = cur.fetchone()
+
+        return {
+            "users_count": row[0],
+            "teams_count": row[1],
+        }
+
+    finally:
+        cur.close()
+        conn.close()
