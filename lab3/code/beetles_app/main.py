@@ -13,9 +13,13 @@ from datetime import datetime
 from starlette.middleware.sessions import SessionMiddleware
 
 from database import get_connection
+from observability import request_logging
+from metrics import metrics_endpoint, REGISTRATIONS
 
 
 app = FastAPI(title="Фирма по ловле жуков")
+app.middleware("http")(request_logging)
+app.get("/metrics")(metrics_endpoint)
 
 # Проверка работоспособности приложения. Демонстрация пункта 15
 @app.get("/health")
@@ -208,6 +212,7 @@ def register(data: RegisterRequest):
 
         conn.commit()
 
+        REGISTRATIONS.inc()
         return {"user_id": row[0], "username": row[1], "message": "Регистрация успешна"}
 
     except Exception as e:

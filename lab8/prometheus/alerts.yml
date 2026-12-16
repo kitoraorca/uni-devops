@@ -1,0 +1,18 @@
+groups:
+  - name: beetles-alerts
+    rules:
+      - alert: ApplicationDown
+        expr: up{job="beetles-app"} == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Beetles application is unavailable"
+
+      - alert: DatabaseDown
+        expr: app_database_up{job="beetles-app"} == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "PostgreSQL database is unavailable"
