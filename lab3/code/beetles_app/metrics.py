@@ -47,7 +47,7 @@ REGISTRATIONS = Counter(
 APP_UP.set(1)
 
 
-def metrics_endpoint():
+def database_is_up():
     try:
         conn = psycopg2.connect(
             **DB_CONFIG,
@@ -55,8 +55,14 @@ def metrics_endpoint():
         )
         conn.close()
         DATABASE_UP.set(1)
+        return True
     except psycopg2.Error:
         DATABASE_UP.set(0)
+        return False
+
+
+def metrics_endpoint():
+    database_is_up()
 
     return Response(
         content=generate_latest(),

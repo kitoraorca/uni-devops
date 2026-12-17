@@ -505,6 +505,13 @@ jobs:
           curl -fsS --retry 10 --retry-connrefused --retry-delay 2 --max-time 5 \
             http://localhost:8000/health | jq -e '.status == "ok"'
 
+      - name: Check readiness
+        run: |
+          set -euo pipefail
+
+          curl -fsS --retry 5 --retry-connrefused --retry-delay 2 --max-time 5 \
+            http://localhost:8000/ready | jq -e '.status == "ready"'
+
       - name: Check version
         run: |
           set -euo pipefail
