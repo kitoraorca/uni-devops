@@ -14,7 +14,7 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from database import get_connection
 from observability import request_logging
-from metrics import metrics_endpoint, REGISTRATIONS
+from metrics import metrics_endpoint, REGISTRATIONS, database_is_up
 
 
 app = FastAPI(title="Фирма по ловле жуков")
@@ -25,6 +25,17 @@ app.get("/metrics")(metrics_endpoint)
 @app.get("/health")
 def health_check():
     return {"status": "ok"}
+
+@app.get("/ready")
+def readiness_check():
+    if not database_is_up():
+        raise HTTPException(
+            status_code=503,
+            detail="Database unavailable",
+        )
+
+    return {"status": "ready"}
+
 
 @app.get("/version")
 def version():
